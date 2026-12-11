@@ -11,6 +11,7 @@ import AccountSection from "@/components/Account/AccountSection";
 import CategoriesSection from "@/components/Categories/CategoriesSection";
 import NotificationsSection from "@/components/Settings/NotificationsSection";
 import InstallSection from "@/components/Settings/InstallSection";
+import ConnectorSection from "@/components/Settings/ConnectorSection";
 import ColorsSection from "@/components/Settings/ColorsSection";
 import { PageHeader } from "@/components/Movements/MovementBits";
 import { Button } from "@/components/ui/button";
@@ -281,6 +282,8 @@ function Settings() {
       <NotificationsSection Section={Section} />
 
       <InstallSection Section={Section} />
+
+      <ConnectorSection Section={Section} />
 
       <Section id="settings-theme" title={t("themeTitle")} description={t("themeDescription")}>
         <div role="radiogroup" aria-label={t("themeTitle")} className="grid gap-2 sm:grid-cols-3">

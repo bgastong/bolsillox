@@ -125,6 +125,14 @@ Los textos están en `src/lib/legalContent.js`. Antes de publicar:
 2. Hacelos revisar por un abogado.
 3. Si después cambiás los textos, actualizá la fecha en `shared/legal.js`. Cada persona queda registrada con la versión que aceptó.
 
+## 9. Conector para Claude (MCP)
+
+No hay que configurar nada aparte de `PUBLIC_URL`. El servidor MCP queda en `PUBLIC_URL` + `/mcp`, con login OAuth (`/api/oauth/...` y `/.well-known/...`).
+
+Para conectarlo: en Claude, Configuración → Conectores → Agregar conector personalizado, pegar `https://bolsillox.com.ar/mcp`, iniciar sesión en bolsillox y tocar Permitir. Cada persona ve y desconecta sus apps en Configuración → Conectar con Claude.
+
+Las herramientas leen el resumen del mes, los movimientos, categorías, presupuestos y próximos pagos, y pueden agregar movimientos. No editan ni borran nada.
+
 ## Problemas comunes
 
 | Qué pasa | Qué revisar |

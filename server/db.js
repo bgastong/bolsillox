@@ -349,6 +349,42 @@ const MIGRATIONS = [
   ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_expires_at TIMESTAMPTZ;
   CREATE INDEX IF NOT EXISTS idx_users_demo_expires ON users (demo_expires_at) WHERE demo_expires_at IS NOT NULL;
   `,
+  // v16: conector MCP (OAuth). Apps registradas (como Claude), pedidos de
+  // autorizacion (y su codigo, una vez aceptados) y conexiones con sus tokens.
+  // De los tokens y codigos se guarda solo el hash.
+  `
+  CREATE TABLE IF NOT EXISTS oauth_clients (
+    id         TEXT PRIMARY KEY,
+    info       TEXT        NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS oauth_requests (
+    id_hash        TEXT PRIMARY KEY,
+    client_id      TEXT        NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
+    redirect_uri   TEXT        NOT NULL,
+    code_challenge TEXT        NOT NULL,
+    state          TEXT,
+    scopes         TEXT        NOT NULL DEFAULT '',
+    resource       TEXT,
+    user_id        INTEGER REFERENCES users (id) ON DELETE CASCADE,
+    code_hash      TEXT UNIQUE,
+    expires_at     TIMESTAMPTZ NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS oauth_grants (
+    id                 SERIAL PRIMARY KEY,
+    user_id            INTEGER     NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    client_id          TEXT        NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
+    scopes             TEXT        NOT NULL DEFAULT '',
+    resource           TEXT,
+    access_hash        TEXT        NOT NULL UNIQUE,
+    access_expires_at  TIMESTAMPTZ NOT NULL,
+    refresh_hash       TEXT        NOT NULL UNIQUE,
+    refresh_expires_at TIMESTAMPTZ NOT NULL,
+    created_at         TIMESTAMPTZ NOT NULL,
+    last_used_at       TIMESTAMPTZ NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_oauth_grants_user ON oauth_grants (user_id);
+  `,
 ];
 
 // BIGINT (COUNT, SUM de enteros) y NUMERIC llegan como texto: se pasan a numero.

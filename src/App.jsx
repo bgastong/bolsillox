@@ -18,6 +18,32 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Register = lazy(() => import("./pages/Register"));
+const Connect = lazy(() => import("./pages/Connect"));
+
+/*
+Pantalla de permiso del conector (/conectar/<id>) sin sesion: se recuerda para
+volver despues del login. El login con email vuelve solo (state.from); el de
+Google pasa por otra pagina y termina en el inicio, por eso se guarda aca.
+*/
+const PENDING_CONNECT_KEY = "bolsillox.pendingConnect";
+
+function rememberConnect(path) {
+  try {
+    sessionStorage.setItem(PENDING_CONNECT_KEY, path);
+  } catch {
+    // sin storage: despues del login con Google hay que volver a conectar desde la app
+  }
+}
+
+function takePendingConnect() {
+  try {
+    const path = sessionStorage.getItem(PENDING_CONNECT_KEY);
+    sessionStorage.removeItem(PENDING_CONNECT_KEY);
+    return path?.startsWith("/conectar/") ? path : null;
+  } catch {
+    return null;
+  }
+}
 
 // Despues de este tiempo se explica por que tarda (servidor gratis "dormido").
 const SLOW_LOADING_MS = 4000;
@@ -85,9 +111,22 @@ function RequireAuth({ children }) {
         </Suspense>
       );
     }
+    if (location.pathname.startsWith("/conectar/")) rememberConnect(location.pathname);
     // Si la sesion vencio, despues del login vuelve a la pantalla donde estaba.
     return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location }} />;
   }
+  return <ResumeConnect>{children}</ResumeConnect>;
+}
+
+// Recien logueado y con una conexion pendiente: vuelve a la pantalla de permiso.
+function ResumeConnect({ children }) {
+  const location = useLocation();
+  const [pending] = useState(() => {
+    // Ya volvio sola (login con email): se olvida para no repetirla despues.
+    if (location.pathname.startsWith("/conectar/")) return void takePendingConnect();
+    return location.pathname === "/" ? takePendingConnect() : null;
+  });
+  if (pending) return <Navigate to={pending} replace />;
   return children;
 }
 
@@ -121,6 +160,16 @@ function App() {
         {/* Paginas legales: con o sin sesion */}
         <Route path="/terminos" element={<Suspense fallback={<FullScreenLoader />}><Terms /></Suspense>} />
         <Route path="/privacidad" element={<Suspense fallback={<FullScreenLoader />}><Privacy /></Suspense>} />
+        <Route
+          path="/conectar/:id"
+          element={
+            <RequireAuth>
+              <Suspense fallback={<FullScreenLoader />}>
+                <Connect />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
         <Route
           path="*"
           element={

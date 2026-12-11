@@ -82,6 +82,13 @@ export const api = {
   loadDemoData: () => request("/demo-data", { method: "POST" }),
   deleteDemoData: () => request("/demo-data", { method: "DELETE" }),
 
+  // Conector MCP: pantalla de permiso y apps conectadas
+  getOauthRequest: (id) => request(`/oauth/requests/${encodeURIComponent(id)}`),
+  decideOauthRequest: (id, approve) =>
+    request(`/oauth/requests/${encodeURIComponent(id)}`, { method: "POST", body: { approve } }),
+  listOauthConnections: (options) => request("/oauth/connections", options),
+  removeOauthConnection: (id) => request(`/oauth/connections/${id}`, { method: "DELETE" }),
+
   // Movimientos
   listMovements: (filters, options) =>
     request(`/movements${toQuery(filters)}`, options),

@@ -35,6 +35,9 @@ import { createMaintenance } from "./maintenance.js";
 import { createReminders } from "./reminders.js";
 import { createRateLimiter } from "./rateLimit.js";
 import { clientErrorSchema } from "./clientErrors.js";
+import { createOAuthService } from "./oauth.js";
+import { oauthPublicRouter, oauthSessionRouter } from "./routes/oauth.js";
+import { mcpRouter } from "./mcp.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, "..", "dist");
@@ -60,6 +63,7 @@ options:
 - mailer: envio de emails con codigos (ver mailer.js). Sin el, no se piden codigos.
 - alertEmail: a donde avisar los errores inesperados (ver alerts.js). Sin el, solo van a los logs.
 - cronSecret: clave del cron de Vercel para /api/cron/reminders (CRON_SECRET). Sin ella, esa ruta no existe.
+- oauthLimits: { register, authorize } limites de intentos del conector MCP (los tests los cambian).
 */
 export function createApp(
   db,
@@ -75,6 +79,7 @@ export function createApp(
     mailer = disabledMailer,
     alertEmail = null,
     cronSecret = null,
+    oauthLimits,
   } = {},
 ) {
   const app = express();
@@ -90,7 +95,10 @@ export function createApp(
   const rates = createRatesService(db, { now, fetchImpl });
   const reminders = createReminders(db, { recurring, receivables, mailer, appUrl: publicUrl });
   const appearance = createAppearance(db);
-  const maintenance = createMaintenance(db, { now, reminders });
+  // URL publica de la app: PUBLIC_URL o, sin ella (desarrollo y tests), la del pedido.
+  const origin = (req) => publicUrl ?? `${req.protocol}://${req.get("host")}`;
+  const oauth = createOAuthService(db, { now, mcpUrl: (req) => `${origin(req)}/mcp` });
+  const maintenance = createMaintenance(db, { now, reminders, oauth });
   const reporter = createErrorReporter({ mailer, to: alertEmail, now });
   const clientErrorLimiter = createRateLimiter({
     db,
@@ -99,6 +107,17 @@ export function createApp(
     windowMs: 60 * 60 * 1000,
     now,
   });
+
+  // Genera los movimientos recurrentes vencidos, una vez por dia y usuario
+  // (crear o editar una regla tambien genera lo que corresponda).
+  const generatedOn = new Map();
+  async function generateRecurringDue(userId) {
+    const today = toISODate(now());
+    if (generatedOn.get(userId) !== today) {
+      await recurring.generateDue(userId, today);
+      generatedOn.set(userId, today);
+    }
+  }
 
   app.disable("x-powered-by");
   if (trustProxy) app.set("trust proxy", 1);
@@ -117,6 +136,19 @@ export function createApp(
     if (req.get("authorization") !== `Bearer ${cronSecret}`) throw new HttpError(401, "unauthorized");
     res.json({ sent: await reminders.sendDue() });
   });
+
+  // Conector MCP: OAuth y el servidor MCP en /mcp (los llaman otras apps, por eso van
+  // antes de la proteccion CSRF; el MCP pide su propio token, no la cookie).
+  app.use(oauthPublicRouter(oauth, { db, now, origin, limits: oauthLimits }));
+  app.use(
+    mcpRouter({
+      oauth,
+      services: { repo, categories, budgets, rates, recurring, receivables },
+      prepareUser: generateRecurringDue,
+      origin,
+      now,
+    }),
+  );
 
   // Proteccion CSRF: los pedidos que modifican datos tienen que venir de la
   // misma pagina (ademas, la cookie es SameSite=Lax).
@@ -176,18 +208,12 @@ export function createApp(
     next();
   });
 
-  // Genera los movimientos recurrentes vencidos, una vez por dia y usuario
-  // (crear o editar una regla tambien genera lo que corresponda).
-  const generatedOn = new Map();
   app.use("/api", async (req, res, next) => {
-    const today = toISODate(now());
-    if (generatedOn.get(req.user.id) !== today) {
-      await recurring.generateDue(req.user.id, today);
-      generatedOn.set(req.user.id, today);
-    }
+    await generateRecurringDue(req.user.id);
     next();
   });
 
+  app.use("/api/oauth", oauthSessionRouter(oauth));
   app.use("/api/movements", movementsRouter(repo, categories, receivables));
   app.use("/api/recurring", recurringRouter(recurring, categories));
   app.use("/api/budgets", budgetsRouter(budgets, rates, categories));
