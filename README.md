@@ -15,6 +15,7 @@ App web para llevar tus finanzas personales: cargás ingresos y gastos en pesos 
 - Llevar deudas, compras en cuotas, gastos compartidos y lo que te deben.
 - Seguir inversiones indexadas al S&P 500 y ver el dólar histórico por gobierno.
 - Recibir por email un aviso antes de que venza una cuota.
+- Conectarla a Claude (u otro asistente con MCP) para anotar gastos o consultar el mes hablando.
 - Usarla en español o en inglés, con tema claro u oscuro.
 
 Cada persona tiene su cuenta (email y contraseña o Google) y solo ve sus datos.

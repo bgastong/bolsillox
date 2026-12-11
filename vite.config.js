@@ -29,7 +29,7 @@ export default defineConfig({
         globIgnores: ["**/billScene-*.js", "og.png", "screenshots/**"],
         // Las rutas de la app abren index.html; la API y los archivos con extension no.
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /\.[a-z0-9]+$/i],
+        navigateFallbackDenylist: [/^\/api\//, /^\/mcp$/, /^\/\.well-known\//, /\.[a-z0-9]+$/i],
         cleanupOutdatedCaches: true,
       },
     }),
@@ -61,6 +61,9 @@ export default defineConfig({
       // changeOrigin en false: la API recibe el Host original (localhost:5173),
       // que es el que compara con el Origin para frenar pedidos de otros sitios.
       "/api": { target: API_URL, changeOrigin: false },
+      // Conector MCP (ver server/mcp.js y server/routes/oauth.js).
+      "/mcp": { target: API_URL, changeOrigin: false },
+      "/.well-known": { target: API_URL, changeOrigin: false },
     },
   },
 });
