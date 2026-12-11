@@ -18,9 +18,10 @@ servidor siempre prendido): la dispara el trafico normal de la API.
 - Cuentas sin confirmar de mas de 7 dias (con sus codigos, por cascada) y
   cuentas de prueba vencidas (con todos sus datos).
 - Sesiones, codigos por email y limites de intentos vencidos.
+- Del conector MCP (si se pasa oauth): pedidos y conexiones vencidos y apps sin usar.
 - Recordatorios de cuotas y cobros por email (si se pasa reminders; ver reminders.js).
 */
-export function createMaintenance(db, { now = () => new Date(), reminders = null } = {}) {
+export function createMaintenance(db, { now = () => new Date(), reminders = null, oauth = null } = {}) {
   let nextCheck = 0;
 
   // Devuelve true si esta instancia gano el turno: el UPDATE ... WHERE es atomico,
@@ -50,6 +51,7 @@ export function createMaintenance(db, { now = () => new Date(), reminders = null
       sessions: await db.run(sql`DELETE FROM sessions WHERE expires_at < ${time}`),
       codes: await db.run(sql`DELETE FROM email_codes WHERE expires_at < ${time}`),
       rateLimits: await db.run(sql`DELETE FROM rate_limits WHERE reset_at < ${time}`),
+      ...(oauth && { oauth: await oauth.cleanup() }),
     };
     return deleted;
   }
