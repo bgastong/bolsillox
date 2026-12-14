@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { reminderEmail } from "./emails.js";
 import { sql } from "./sql.js";
 
@@ -15,6 +16,8 @@ export const NOTIFICATION_KEYS = {
   installmentEmails: "installmentEmails",
   receivableEmails: "receivableEmails",
   language: "language",
+  // Clave del enlace "Dejar de recibir estos avisos" de cada email (no vence).
+  unsubscribeToken: "unsubscribeToken",
 };
 
 function reminderKind(daysLeft) {
@@ -48,6 +51,44 @@ export function createReminders(db, { recurring, receivables, mailer, appUrl = n
       `);
     }
     return getSettings(userId);
+  }
+
+  // La clave para darse de baja de los avisos: se crea la primera vez y despues es siempre la misma.
+  async function unsubscribeToken(userId) {
+    const token = crypto.randomBytes(24).toString("base64url");
+    await db.run(sql`
+      INSERT INTO user_settings (user_id, key, value) VALUES (${userId}, ${NOTIFICATION_KEYS.unsubscribeToken}, ${token})
+      ON CONFLICT (user_id, key) DO NOTHING
+    `);
+    const row = await db.one(sql`
+      SELECT value FROM user_settings WHERE user_id = ${userId} AND key = ${NOTIFICATION_KEYS.unsubscribeToken}
+    `);
+    return row.value;
+  }
+
+  // Apaga los dos avisos por email de quien tenga esa clave. false si la clave no existe.
+  async function unsubscribe(token) {
+    const row = await db.one(sql`
+      SELECT user_id AS "userId" FROM user_settings
+      WHERE key = ${NOTIFICATION_KEYS.unsubscribeToken} AND value = ${String(token)}
+    `);
+    if (!row) return false;
+    await saveSettings(row.userId, { installmentEmails: false, receivableEmails: false });
+    return true;
+  }
+
+  // Enlaces para darse de baja: la pagina para confirmar (va en el email) y el de un
+  // toque que usan Gmail y otros (encabezados List-Unsubscribe, RFC 8058).
+  async function unsubscribeLinks(userId) {
+    if (!appUrl) return { unsubscribeUrl: null, headers: undefined };
+    const token = encodeURIComponent(await unsubscribeToken(userId));
+    return {
+      unsubscribeUrl: `${appUrl}/baja?t=${token}`,
+      headers: {
+        "List-Unsubscribe": `<${appUrl}/api/unsubscribe?t=${token}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    };
   }
 
   // Cuotas que todavia no se avisaron en este momento (y las marca como avisadas).
@@ -115,9 +156,11 @@ export function createReminders(db, { recurring, receivables, mailer, appUrl = n
       const owed = settings.receivableEmails ? await newReceivables(user.id) : [];
       if (!installments.length && !owed.length) continue;
       try {
+        const { unsubscribeUrl, headers } = await unsubscribeLinks(user.id);
         await mailer.send({
           to: user.email,
-          ...reminderEmail({ installments, receivables: owed, language: settings.language, appUrl }),
+          headers,
+          ...reminderEmail({ installments, receivables: owed, language: settings.language, appUrl, unsubscribeUrl }),
         });
         sent++;
       } catch (error) {
@@ -128,5 +171,5 @@ export function createReminders(db, { recurring, receivables, mailer, appUrl = n
     return sent;
   }
 
-  return { getSettings, saveSettings, sendDue };
+  return { getSettings, saveSettings, sendDue, unsubscribe };
 }

@@ -19,6 +19,7 @@ const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Register = lazy(() => import("./pages/Register"));
 const Connect = lazy(() => import("./pages/Connect"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 
 /*
 Pantalla de permiso del conector (/conectar/<id>) sin sesion: se recuerda para
@@ -160,6 +161,8 @@ function App() {
         {/* Paginas legales: con o sin sesion */}
         <Route path="/terminos" element={<Suspense fallback={<FullScreenLoader />}><Terms /></Suspense>} />
         <Route path="/privacidad" element={<Suspense fallback={<FullScreenLoader />}><Privacy /></Suspense>} />
+        {/* Baja de los avisos por email: con o sin sesion (el enlace trae la clave) */}
+        <Route path="/baja" element={<Suspense fallback={<FullScreenLoader />}><Unsubscribe /></Suspense>} />
         <Route
           path="/conectar/:id"
           element={
