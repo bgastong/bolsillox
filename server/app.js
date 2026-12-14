@@ -37,7 +37,7 @@ import { createRateLimiter } from "./rateLimit.js";
 import { clientErrorSchema } from "./clientErrors.js";
 import { createOAuthService } from "./oauth.js";
 import { oauthPublicRouter, oauthSessionRouter } from "./routes/oauth.js";
-import { mcpRouter } from "./mcp.js";
+import { MCP_USER, mcpRouter } from "./mcp.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, "..", "dist");
@@ -108,17 +108,6 @@ export function createApp(
     now,
   });
 
-  // Genera los movimientos recurrentes vencidos, una vez por dia y usuario
-  // (crear o editar una regla tambien genera lo que corresponda).
-  const generatedOn = new Map();
-  async function generateRecurringDue(userId) {
-    const today = toISODate(now());
-    if (generatedOn.get(userId) !== today) {
-      await recurring.generateDue(userId, today);
-      generatedOn.set(userId, today);
-    }
-  }
-
   app.disable("x-powered-by");
   if (trustProxy) app.set("trust proxy", 1);
   // Respuestas comprimidas (gzip/brotli): la API y el build pesan bastante menos.
@@ -137,18 +126,22 @@ export function createApp(
     res.json({ sent: await reminders.sendDue() });
   });
 
+  // "Dejar de recibir estos avisos" de los emails de recordatorio. Va antes de la
+  // proteccion CSRF: Gmail y otros lo llaman directo (List-Unsubscribe-Post).
+  const unsubscribeLimiter = createRateLimiter({ db, name: "unsubscribe", limit: 30, windowMs: 60 * 60 * 1000, now });
+  app.post("/api/unsubscribe", async (req, res) => {
+    await unsubscribeLimiter.consume(req.ip);
+    const token = req.query.t ?? req.body?.t;
+    if (typeof token !== "string" || !(await reminders.unsubscribe(token))) {
+      throw new HttpError(404, "invalid_token");
+    }
+    res.json({ unsubscribed: true });
+  });
+
   // Conector MCP: OAuth y el servidor MCP en /mcp (los llaman otras apps, por eso van
   // antes de la proteccion CSRF; el MCP pide su propio token, no la cookie).
   app.use(oauthPublicRouter(oauth, { db, now, origin, limits: oauthLimits }));
-  app.use(
-    mcpRouter({
-      oauth,
-      services: { repo, categories, budgets, rates, recurring, receivables },
-      prepareUser: generateRecurringDue,
-      origin,
-      now,
-    }),
-  );
+  app.use(mcpRouter({ oauth, dispatch: app, origin, now }));
 
   // Proteccion CSRF: los pedidos que modifican datos tienen que venir de la
   // misma pagina (ademas, la cookie es SameSite=Lax).
@@ -181,8 +174,14 @@ export function createApp(
     res.status(204).end();
   });
 
-  // Lee la cookie de sesion y deja el usuario en req.user (o null).
+  // Lee la cookie de sesion y deja el usuario en req.user (o null). Los pedidos
+  // internos del MCP (ver mcp.js) ya traen el usuario de su token.
   app.use("/api", async (req, res, next) => {
+    if (req[MCP_USER]) {
+      req.user = await auth.getUser(req[MCP_USER]);
+      next();
+      return;
+    }
     req.cookies = parseCookies(req.get("cookie"));
     req.sessionToken = req.cookies[SESSION_COOKIE] ?? null;
     const session = await auth.getSession(req.sessionToken);
@@ -208,8 +207,15 @@ export function createApp(
     next();
   });
 
+  // Genera los movimientos recurrentes vencidos, una vez por dia y usuario
+  // (crear o editar una regla tambien genera lo que corresponda).
+  const generatedOn = new Map();
   app.use("/api", async (req, res, next) => {
-    await generateRecurringDue(req.user.id);
+    const today = toISODate(now());
+    if (generatedOn.get(req.user.id) !== today) {
+      await recurring.generateDue(req.user.id, today);
+      generatedOn.set(req.user.id, today);
+    }
     next();
   });
 
