@@ -27,6 +27,7 @@
     "clsx": "^2.1.1",
     "compression": "^1.8.2",
     "express": "^5.2.1",
+    "light-my-request": "^7.0.3",
     "lucide-react": "^1.17.0",
     "pg": "^8.23.1",
     "radix-ui": "^1.4.3",

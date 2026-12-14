@@ -93,7 +93,7 @@ function ProductPreview() {
 
   return (
     <figure
-      className="landing-preview m-0 overflow-hidden rounded-[18px] border border-fg/10 bg-card shadow-[var(--preview-shadow)]"
+      className="landing-preview palette-default m-0 overflow-hidden rounded-[18px] border border-fg/10 bg-card shadow-[var(--preview-shadow)]"
       aria-label={t("landingPreviewLabel")}
       role="img"
     >
@@ -162,7 +162,8 @@ function Landing() {
 
   return (
     // surface-glow: el brillo que sigue al mouse solo existe en esta pagina (sin sesion).
-    <div className="surface-glow relative min-h-svh overflow-x-clip">
+    // palette-default: los colores de siempre, sin la paleta que se haya elegido en la app.
+    <div className="surface-glow palette-default relative min-h-svh overflow-x-clip">
       <div className="bg-glow" aria-hidden="true" />
       <div className="landing-beam" aria-hidden="true" />
 

@@ -216,25 +216,30 @@ describe("conector MCP", () => {
     const tools = (await rpc(token, "tools/list")).body.result.tools.map((tool) => tool.name);
     assert.deepEqual(tools.sort(), [
       "agregar_movimiento",
+      "cotizacion_dolar",
+      "inversiones",
       "listar_categorias",
+      "listar_cuotas",
       "listar_movimientos",
+      "me_deben",
+      "metas_de_ahorro",
       "presupuestos",
       "proximos_pagos",
       "resumen_mes",
     ]);
 
     const { data: added } = await callTool(token, "agregar_movimiento", {
-      tipo: "expense",
-      titulo: "Café con medialunas",
-      monto: 4500,
-      categoria: "food",
+      type: "expense",
+      title: "Café con medialunas",
+      amount: 4500,
+      category: "food",
     });
-    assert.equal(added.created.title, "Café con medialunas");
-    assert.equal(added.created.category, "Comida");
-    assert.equal(added.created.date, "2026-10-15");
-    assert.equal(added.created.paymentMethod, "debit");
+    assert.equal(added.title, "Café con medialunas");
+    assert.equal(added.category, "food");
+    assert.equal(added.date, "2026-10-15");
+    assert.equal(added.paymentMethod, "debit");
 
-    const { data: found } = await callTool(token, "listar_movimientos", { texto: "medialunas" });
+    const { data: found } = await callTool(token, "listar_movimientos", { q: "medialunas" });
     assert.equal(found.length, 1);
     assert.equal(found[0].amount, 4500);
 
@@ -245,8 +250,12 @@ describe("conector MCP", () => {
     const { data: summary } = await callTool(token, "resumen_mes");
     assert.equal(summary.month, "2026-10");
     assert.ok(summary.expense >= 4500);
-    assert.ok(summary.byCategory.some((item) => item.category === "Comida"));
+    assert.ok(summary.byCategory.some((item) => item.category === "food"));
     assert.equal(summary.daily, undefined);
+
+    // Lo mismo que devuelve la API a la app.
+    const fromAppSummary = await (await api.request("/summary", { cookie })).json();
+    assert.equal(summary.balance, fromAppSummary.balance);
 
     const { data: categories } = await callTool(token, "listar_categorias");
     assert.ok(categories.some((item) => item.key === "salary" && item.type === "income" && item.name === "Sueldo"));
@@ -255,21 +264,31 @@ describe("conector MCP", () => {
     assert.equal(budgets.month, "2026-10");
     assert.ok(Array.isArray(budgets.items));
 
-    const { data: upcoming } = await callTool(token, "proximos_pagos");
-    assert.ok(Array.isArray(upcoming.payments));
-    assert.ok(Array.isArray(upcoming.receivables));
+    // Los datos de ejemplo traen cuotas y recurrentes.
+    const { data: rules } = await callTool(token, "listar_cuotas");
+    assert.ok(rules.length > 0);
+    assert.deepEqual(rules, await (await api.request("/recurring", { cookie })).json());
+
+    for (const name of ["proximos_pagos", "me_deben", "metas_de_ahorro", "inversiones"]) {
+      const { result, data } = await callTool(token, name);
+      assert.notEqual(result.isError, true, name);
+      assert.ok(Array.isArray(data), name);
+    }
+    const { data: rates } = await callTool(token, "cotizacion_dolar");
+    assert.ok(rates, "cotizacion_dolar");
   });
 
   test("un dato invalido vuelve como error de la herramienta", async () => {
     const { cookie } = await api.signup();
     const { tokens } = await connect(cookie);
     const { result } = await callTool(tokens.access_token, "agregar_movimiento", {
-      tipo: "expense",
-      titulo: "Sueldo",
-      monto: 100,
-      categoria: "salary",
+      type: "expense",
+      title: "Sueldo",
+      amount: 100,
+      category: "salary",
     });
     assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /validation_error/);
     const movements = await (await api.request("/movements", { cookie })).json();
     assert.equal(movements.length, 0);
   });

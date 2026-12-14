@@ -10,11 +10,12 @@ Envio de emails (codigos de verificacion y de recuperacion).
 export function createResendMailer({ apiKey, from, fetchImpl = globalThis.fetch }) {
   return {
     enabled: true,
-    async send({ to, subject, text, html }) {
+    // headers: encabezados extra del email (por ejemplo List-Unsubscribe).
+    async send({ to, subject, text, html, headers }) {
       const response = await fetchImpl("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [to], subject, text, html }),
+        body: JSON.stringify({ from, to: [to], subject, text, html, ...(headers && { headers }) }),
       });
       if (!response.ok) {
         const detail = await response.text().catch(() => "");

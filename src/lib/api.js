@@ -82,6 +82,9 @@ export const api = {
   loadDemoData: () => request("/demo-data", { method: "POST" }),
   deleteDemoData: () => request("/demo-data", { method: "DELETE" }),
 
+  // "Dejar de recibir estos avisos" (enlace de los emails de recordatorio)
+  unsubscribe: (token) => request(`/unsubscribe?t=${encodeURIComponent(token)}`, { method: "POST" }),
+
   // Conector MCP: pantalla de permiso y apps conectadas
   getOauthRequest: (id) => request(`/oauth/requests/${encodeURIComponent(id)}`),
   decideOauthRequest: (id, approve) =>

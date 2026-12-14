@@ -180,6 +180,29 @@
   --danger-soft: rgba(179, 83, 0, 0.09);
 }
 
+/* Pagina de inicio y su vista previa: siempre con la paleta Clasica, aunque
+   quien entra haya elegido otra en la app (la copia guardada en el navegador
+   se aplica a toda la pagina antes de pintar, ver index.html). */
+:root[data-palette] .palette-default {
+  --income: #3ecf8e;
+  --expense: #f2555a;
+  --chart-income: #3ecf8e;
+  --chart-expense: #f2555a;
+  --income-soft: rgba(62, 207, 142, 0.1);
+  --expense-soft: rgba(242, 85, 90, 0.1);
+  --danger: #f2555a;
+  --danger-soft: rgba(242, 85, 90, 0.1);
+}
+:root[data-palette][data-theme="light"] .palette-default {
+  --income: #0a7d56;
+  --expense: #d0303a;
+  --chart-income: #0e9f6e;
+  --chart-expense: #d93036;
+  --income-soft: rgba(14, 159, 110, 0.1);
+  --expense-soft: rgba(217, 48, 54, 0.09);
+  --danger: #d0303a;
+  --danger-soft: rgba(217, 48, 54, 0.09);
+}
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -131,7 +131,7 @@ No hay que configurar nada aparte de `PUBLIC_URL`. El servidor MCP queda en `PUB
 
 Para conectarlo: en Claude, Configuración → Conectores → Agregar conector personalizado, pegar `https://bolsillox.com.ar/mcp`, iniciar sesión en bolsillox y tocar Permitir. Cada persona ve y desconecta sus apps en Configuración → Conectar con Claude.
 
-Las herramientas leen el resumen del mes, los movimientos, categorías, presupuestos y próximos pagos, y pueden agregar movimientos. No editan ni borran nada.
+Las herramientas están en `server/mcpTools.js`: cada una es una ruta de la API que ya usa la app (resumen del mes, movimientos, categorías, presupuestos, cuotas, próximos pagos, lo que te deben, metas, inversiones y dólar). Pueden agregar movimientos, pero no editan ni borran nada. Para sumar una, se agrega una entrada a esa lista.
 
 ## Problemas comunes
 

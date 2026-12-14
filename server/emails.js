@@ -164,6 +164,7 @@ const REMINDER_COPY = {
     titleBoth: "Tus avisos de hoy",
     cta: "Abrir bolsillox",
     settings: "Podés apagar estos avisos en Ajustes.",
+    unsubscribe: "Dejar de recibir estos avisos",
     tagline: "Tu plata, clara.",
   },
   en: {
@@ -185,6 +186,7 @@ const REMINDER_COPY = {
     titleBoth: "Today's reminders",
     cta: "Open bolsillox",
     settings: "You can turn these reminders off in Settings.",
+    unsubscribe: "Stop these reminders",
     tagline: "Your money, clear.",
   },
 };
@@ -204,8 +206,9 @@ en su seccion (si hay de los dos tipos). Cada item vence en 2 dias, mañana, hoy
 o ya vencio.
 - installments: [{ title, number, total, amount, currency, daysLeft }]
 - receivables: [{ person, concept, remaining, currency, daysLeft }]
+- unsubscribeUrl: pagina para darse de baja de los avisos (ver reminders.js).
 */
-export function reminderEmail({ installments = [], receivables = [], language = "es", appUrl = null }) {
+export function reminderEmail({ installments = [], receivables = [], language = "es", appUrl = null, unsubscribeUrl = null }) {
   const copy = REMINDER_COPY[language] ?? REMINDER_COPY.es;
   const sections = [
     {
@@ -252,7 +255,8 @@ export function reminderEmail({ installments = [], receivables = [], language = 
     (section, index) =>
       `${sections.length > 1 ? `${section.copy.title}\n\n` : ""}${lines[index].join("\n")}\n\n${section.copy.intro}`,
   );
-  const text = `${title}\n\n${textSections.join("\n\n")}\n${appUrl ? `\n${appUrl}\n` : ""}\n${copy.settings}\n\n— bolsillox`;
+  const unsubscribeText = unsubscribeUrl ? `\n${copy.unsubscribe}: ${unsubscribeUrl}` : "";
+  const text = `${title}\n\n${textSections.join("\n\n")}\n${appUrl ? `\n${appUrl}\n` : ""}\n${copy.settings}${unsubscribeText}\n\n— bolsillox`;
 
   const sectionHtml = sections
     .map((section, index) => {
@@ -303,6 +307,7 @@ ${button}
 </td></tr>
 <tr><td align="center" style="padding:20px 4px 0">
 <p style="margin:0;font-family:${FONT};font-size:12px;color:${C.faint}">${escapeHtml(copy.settings)}</p>
+${unsubscribeUrl ? `<p style="margin:8px 0 0;font-family:${FONT};font-size:12px"><a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.faint};text-decoration:underline">${escapeHtml(copy.unsubscribe)}</a></p>` : ""}
 <p style="margin:8px 0 0;font-family:${FONT};font-size:12px;color:${C.faint}">bolsillox · ${escapeHtml(copy.tagline)}</p>
 </td></tr>
 </table>
