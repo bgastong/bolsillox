@@ -133,6 +133,64 @@ Para conectarlo: en Claude, Configuración → Conectores → Agregar conector p
 
 Las herramientas están en `server/mcpTools.js`: cada una es una ruta de la API que ya usa la app (resumen del mes, movimientos, categorías, presupuestos, cuotas, próximos pagos, lo que te deben, metas, inversiones y dólar). Pueden agregar movimientos, pero no editan ni borran nada. Para sumar una, se agrega una entrada a esa lista.
 
+## Docker y Coolify (VPS propio)
+
+Alternativa a Vercel + Neon: todo corre en tu servidor con `docker-compose.yml`, que levanta dos contenedores:
+
+- **app**: la web, la API y el servidor MCP (`/mcp`) en el puerto 3001.
+- **db**: Postgres 16, con los datos en el volumen `postgres-data`.
+
+La app crea las tablas sola al arrancar.
+
+### En Coolify
+
+1. Instalá Coolify en el VPS (`curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`) y entrá al panel en `http://IP-DEL-VPS:8000`.
+2. **Projects → New → Resource** y elegí el repositorio `bgastong/bolsillox` (con la GitHub App de Coolify si es privado). Rama `master`.
+3. **Build Pack:** Docker Compose. **Docker Compose Location:** `/docker-compose.yml`.
+4. En el servicio **app**, en **Domains**, poné `https://bolsillox.com.ar:3001`. El `:3001` le dice a Coolify a qué puerto mandar el tráfico; la dirección pública queda sin puerto y con HTTPS (Let's Encrypt). Al servicio **db** no le pongas dominio.
+5. En **Environment Variables** cargá, como mínimo:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `POSTGRES_PASSWORD` | una clave larga al azar (`openssl rand -hex 32`) |
+   | `PUBLIC_URL` | `https://bolsillox.com.ar` (sin `/` al final) |
+
+   El resto (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL`, `CRON_SECRET`, `PG_POOL_MAX`) es igual que en Vercel y está explicado en `.env.example`. `DATABASE_URL` no se carga: la arma el compose.
+6. En el DNS del dominio, apuntá un registro **A** de `@` (y de `www` si lo usás) a la IP del VPS.
+7. Tocá **Deploy**. Con **Auto Deploy** activado, cada merge a `master` vuelve a publicar.
+
+**Recordatorios de cuotas.** En Vercel los dispara su cron; acá se hace con una tarea programada. Cargá `CRON_SECRET`, y en el recurso abrí **Scheduled Tasks → Add**:
+
+- **Command:** `sh -c 'wget -qO- --header "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3001/api/cron/reminders'`
+- **Frequency:** `0 11 * * *` (8:00 en Argentina)
+- **Container name:** `app`
+
+Sin la tarea, los recordatorios salen igual pero solo cuando alguien usa la app.
+
+**Backups.** Los datos viven en el volumen `postgres-data` del VPS. Para sacar una copia:
+
+```bash
+docker compose exec db pg_dump -U bolsillox -Fc bolsillox > bolsillox.dump
+```
+
+En Coolify, buscá el nombre del contenedor de `db` con `docker ps` y usá `docker exec <contenedor> pg_dump ...`.
+
+**Pasar los datos desde Neon.** Con la app parada (o antes del primer uso):
+
+```bash
+pg_dump -Fc "URL-DE-NEON" > neon.dump
+docker exec -i <contenedor-db> pg_restore -U bolsillox -d bolsillox --clean --if-exists --no-owner < neon.dump
+```
+
+### Probar la imagen en tu compu
+
+```bash
+POSTGRES_PASSWORD=local PUBLIC_URL=http://localhost:3001 \
+  docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
+
+Abrí http://localhost:3001. `docker-compose.local.yml` publica el puerto y desactiva las cookies seguras (no hay HTTPS en local).
+
 ## Problemas comunes
 
 | Qué pasa | Qué revisar |
