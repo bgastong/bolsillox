@@ -1,0 +1,66 @@
+# Produccion en un VPS chico (1 GB de RAM), sin Coolify: suma Caddy como proxy
+# con HTTPS automatico (Let's Encrypt) y limita la memoria de cada contenedor.
+# Se usa junto con docker-compose.yml. Con COMPOSE_FILE en el .env alcanza con
+# `docker compose up -d --build`. Ver DEPLOY.md, "VPS con Docker Compose y Caddy".
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    environment:
+      # Techo del heap de Node, por debajo del limite del contenedor.
+      NODE_OPTIONS: --max-old-space-size=256
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging: *logging
+
+  db:
+    # Postgres ajustado para poca RAM.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Falta DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:

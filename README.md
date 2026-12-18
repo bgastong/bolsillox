@@ -59,7 +59,7 @@ Todo es opcional: sin variables, la app anda en tu compu con la base local. Para
 
 ## Docker
 
-`docker-compose.yml` levanta la app (web, API y servidor MCP en el puerto 3001) y un Postgres 16. Sirve para un VPS con [Coolify](https://coolify.io) o con `docker compose up`. Solo pide dos variables, `POSTGRES_PASSWORD` y `PUBLIC_URL`; las demás son las mismas de `.env.example`. Los pasos están en [DEPLOY.md](DEPLOY.md#docker-y-coolify-vps-propio).
+`docker-compose.yml` levanta la app (web, API y servidor MCP en el puerto 3001) y un Postgres 16. Sirve para un VPS con [Coolify](https://coolify.io) o directo con `docker compose`: `docker-compose.prod.yml` suma Caddy (HTTPS automático) y límites de memoria para un servidor de 1 GB. Solo pide dos variables, `POSTGRES_PASSWORD` y `PUBLIC_URL`; las demás son las mismas de `.env.example`. Los pasos están en DEPLOY.md: [con Coolify](DEPLOY.md#docker-y-coolify-vps-propio) o [con Docker Compose y Caddy](DEPLOY.md#vps-con-docker-compose-y-caddy-sin-coolify).
 
 ```bash
 POSTGRES_PASSWORD=local PUBLIC_URL=http://localhost:3001 \

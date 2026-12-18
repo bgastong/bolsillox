@@ -1,0 +1,9 @@
+# Proxy de bolsillox (docker-compose.prod.yml). Caddy saca y renueva solo el
+# certificado HTTPS de DOMAIN y de www.DOMAIN.
+{$DOMAIN} {
+	reverse_proxy app:3001
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
