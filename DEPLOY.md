@@ -191,6 +191,109 @@ POSTGRES_PASSWORD=local PUBLIC_URL=http://localhost:3001 \
 
 Abrí http://localhost:3001. `docker-compose.local.yml` publica el puerto y desactiva las cookies seguras (no hay HTTPS en local).
 
+## VPS con Docker Compose y Caddy (sin Coolify)
+
+Para un servidor chico (por ejemplo, una VM Ubuntu 24.04 de 1 GB de RAM con swap) se usa `docker-compose.prod.yml` encima de `docker-compose.yml`. Suma **Caddy**, que atiende los puertos 80 y 443, saca solo el certificado HTTPS y le pasa todo a la app. También limita la memoria: app 384 MB, Postgres 256 MB y Caddy 64 MB.
+
+Antes de empezar:
+
+- El firewall de la VM (en Azure, el grupo de seguridad de red) tiene que dejar entrar los puertos 22, 80 y 443.
+- En el DNS del dominio, `@` y `www` tienen que ser registros **A** con la IP de la VM. Si el dominio usa los nameservers de Vercel, cargalos en Vercel → **Domains**; si no, donde esté el DNS (por ejemplo NIC.ar). Caddy necesita que el DNS ya apunte a la VM para sacar el certificado.
+
+### 1. Entrar y preparar la VM (una sola vez)
+
+```bash
+ssh azureuser@IP-DE-LA-VM
+```
+
+Si Docker no está instalado:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+Dejá que tu usuario use Docker sin `sudo`. Después salí con `exit` y volvé a entrar por SSH:
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+Comprobá que anda con `docker compose version`.
+
+### 2. Clonar el repo y crear el `.env` (una sola vez)
+
+```bash
+git clone https://github.com/bgastong/bolsillox.git
+cd bolsillox
+cat > .env <<EOF
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+DOMAIN=bolsillox.com.ar
+PUBLIC_URL=https://bolsillox.com.ar
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+CRON_SECRET=$(openssl rand -hex 32)
+EOF
+chmod 600 .env
+```
+
+`COMPOSE_FILE` hace que `docker compose` use los dos archivos sin tener que nombrarlos cada vez.
+
+Para sumar el login con Google, los emails o los avisos de errores, abrí el archivo con `nano .env` y agregá las variables que quieras de `.env.example` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAIL`). Guardá con Ctrl+O, Enter y Ctrl+X, y volvé a correr el paso 3.
+
+### 3. Levantar
+
+```bash
+docker compose up -d --build
+```
+
+La primera vez tarda varios minutos, porque arma la imagen (con 1 GB de RAM usa el swap). Para ver cómo va:
+
+```bash
+docker compose ps
+docker compose logs -f app caddy
+```
+
+Salís de los logs con Ctrl+C. Cuando `app` y `db` dicen `healthy` y Caddy muestra `certificate obtained successfully`, abrí `https://bolsillox.com.ar`.
+
+### 4. Recordatorios de cuotas (una sola vez)
+
+Abrí el cron con `crontab -e` (si pregunta el editor, elegí `nano`) y agregá esta línea al final. Corre todos los días a las 11:00 UTC (8:00 en Argentina):
+
+```
+0 11 * * * cd ~/bolsillox && docker compose exec -T app sh -c 'wget -qO- --header "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3001/api/cron/reminders' > /dev/null
+```
+
+### Actualizar a la última versión
+
+Después de mergear a `master`:
+
+```bash
+cd ~/bolsillox
+git pull
+docker compose up -d --build
+docker image prune -f
+```
+
+La base de datos y los certificados quedan en volúmenes de Docker: no se pierden al actualizar ni al reiniciar la VM, y los contenedores arrancan solos después de un reinicio.
+
+### Backup y datos de Neon
+
+Desde `~/bolsillox`:
+
+```bash
+# Copia de la base
+docker compose exec -T db pg_dump -U bolsillox -Fc bolsillox > bolsillox-$(date +%F).dump
+
+# Traer los datos de Neon (mejor antes de que alguien use la app nueva).
+# pg_dump va en un contenedor de Postgres 17 por si Neon usa una versión más nueva.
+docker run --rm postgres:17-alpine pg_dump --clean --if-exists --no-owner --no-acl "URL-DE-NEON" > neon.sql
+docker compose exec -T db psql -U bolsillox -d bolsillox < neon.sql
+docker compose restart app
+```
+
+Usá la URL de Neon **sin** `-pooler` en el host (la conexión directa).
+
+Para bajar el backup a tu compu: `scp azureuser@IP-DE-LA-VM:~/bolsillox/bolsillox-*.dump .`
+
 ## Problemas comunes
 
 | Qué pasa | Qué revisar |
