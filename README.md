@@ -25,7 +25,7 @@ Cada persona tiene su cuenta (email y contraseña o Google) y solo ve sus datos.
 - **Frontend:** React 19, Vite, React Router, Tailwind CSS 4, shadcn/ui, Chart.js.
 - **Backend:** Node.js, Express 5, Postgres, zod (las mismas validaciones en el front y en la API).
 - **Base de datos:** Postgres en Neon. En desarrollo y en los tests se usa [PGlite](https://pglite.dev), así que no hace falta instalar Postgres.
-- **Deploy:** Vercel. Los emails salen por Resend.
+- **Deploy:** Vercel, o Docker en un VPS propio (Coolify). Los emails salen por Resend.
 
 ## Cómo correrlo
 
@@ -56,6 +56,15 @@ El CI corre lint, tests y build en cada pull request, y repite los tests contra 
 ## Configuración
 
 Todo es opcional: sin variables, la app anda en tu compu con la base local. Para configurarla, copiá `.env.example` como `.env`; ahí está explicada cada variable. Para subirla a internet, seguí [DEPLOY.md](DEPLOY.md).
+
+## Docker
+
+`docker-compose.yml` levanta la app (web, API y servidor MCP en el puerto 3001) y un Postgres 16. Sirve para un VPS con [Coolify](https://coolify.io) o con `docker compose up`. Solo pide dos variables, `POSTGRES_PASSWORD` y `PUBLIC_URL`; las demás son las mismas de `.env.example`. Los pasos están en [DEPLOY.md](DEPLOY.md#docker-y-coolify-vps-propio).
+
+```bash
+POSTGRES_PASSWORD=local PUBLIC_URL=http://localhost:3001 \
+  docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
 
 ## Licencia
 

@@ -1,0 +1,9 @@
+# Para probar la imagen en tu compu, sin HTTPS:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+# y abrí http://localhost:3001
+services:
+  app:
+    ports:
+      - "3001:3001"
+    environment:
+      COOKIE_SECURE: "false"

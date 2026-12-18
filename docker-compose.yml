@@ -1,0 +1,45 @@
+# bolsillox en un VPS (pensado para Coolify, pero anda con `docker compose up`).
+# - app: web + API + servidor MCP (/mcp) en el puerto 3001.
+# - db: Postgres 16 con los datos en un volumen.
+# Las variables estan explicadas en .env.example. Ver DEPLOY.md, "Docker y Coolify".
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bolsillox:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}@db:5432/bolsillox
+      PUBLIC_URL: ${PUBLIC_URL:?Falta PUBLIC_URL}
+      PG_POOL_MAX: ${PG_POOL_MAX:-10}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+    # Sin "ports": el proxy de Coolify llega por la red interna. Para probar en
+    # tu compu, sumá docker-compose.local.yml (publica el puerto 3001).
+    expose:
+      - "3001"
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bolsillox
+      POSTGRES_DB: bolsillox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bolsillox -d bolsillox"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres-data:

@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+.vercel
+server/data
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose*.yml
