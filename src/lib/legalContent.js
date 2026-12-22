@@ -4,16 +4,12 @@ import { TERMS_VERSION } from "@shared/legal.js";
 Textos legales de bolsillox (Argentina): Terminos y condiciones y Politica
 de privacidad. Estan en español, el idioma del servicio.
 
-IMPORTANTE: completar los datos del responsable (OWNER) antes de publicar y
-hacer revisar los textos por un abogado. Si se cambian, actualizar
+IMPORTANTE: hacer revisar los textos por un abogado. Si se cambian, actualizar
 TERMS_VERSION en shared/legal.js con la fecha del cambio.
 */
 export const OWNER = {
-  name: "[NOMBRE Y APELLIDO O RAZÓN SOCIAL DEL RESPONSABLE]",
-  id: "[CUIT/CUIL]",
-  address: "[DOMICILIO]",
-  email: "[EMAIL DE CONTACTO]",
-  city: "[CIUDAD], [PROVINCIA]",
+  name: "Gastón Berhau",
+  email: "gastonn.okk@gmail.com",
 };
 
 export const LEGAL_UPDATED = TERMS_VERSION;
@@ -25,7 +21,7 @@ export const TERMS = [
     id: "aceptacion",
     title: "1. Aceptación",
     blocks: [
-      `Estos Términos y condiciones regulan el uso de bolsillox (el "Servicio"), ofrecido por ${OWNER.name} (${OWNER.id}), con domicilio en ${OWNER.address} (el "Responsable").`,
+      `Estos Términos y condiciones regulan el uso de bolsillox (el "Servicio"), ofrecido por ${OWNER.name} (el "Responsable").`,
       "Al crear una cuenta, ya sea con email o con Google, declarás haber leído y aceptado estos Términos y la Política de privacidad. Si no estás de acuerdo, no uses el Servicio.",
     ],
   },
@@ -124,7 +120,7 @@ export const TERMS = [
     id: "ley",
     title: "12. Ley aplicable y jurisdicción",
     blocks: [
-      `Estos Términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto serán competentes los tribunales ordinarios de ${OWNER.city}, sin perjuicio de tu derecho, como consumidor, a recurrir a los tribunales de tu domicilio (art. 36 de la Ley 24.240).`,
+      `Estos Términos se rigen por las leyes de la República Argentina. Ante cualquier conflicto serán competentes los tribunales ordinarios de la República Argentina, sin perjuicio de tu derecho, como consumidor, a recurrir a los tribunales de tu domicilio (art. 36 de la Ley 24.240).`,
     ],
   },
   {
@@ -139,7 +135,7 @@ export const PRIVACY = [
     id: "responsable",
     title: "1. Quién es responsable de tus datos",
     blocks: [
-      `El responsable de la base de datos es ${OWNER.name} (${OWNER.id}), con domicilio en ${OWNER.address}. Podés contactarnos en ${OWNER.email}.`,
+      `El responsable de la base de datos es ${OWNER.name}. Podés contactarnos en ${OWNER.email}.`,
       "Tratamos tus datos personales conforme a la Ley 25.326 de Protección de los Datos Personales y sus normas complementarias.",
     ],
   },
