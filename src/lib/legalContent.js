@@ -9,10 +9,9 @@ hacer revisar los textos por un abogado. Si se cambian, actualizar
 TERMS_VERSION en shared/legal.js con la fecha del cambio.
 */
 export const OWNER = {
-  name: "[NOMBRE Y APELLIDO O RAZÓN SOCIAL DEL RESPONSABLE]",
+  name: "Gastón Berhau",
   id: "[CUIT/CUIL]",
-  address: "[DOMICILIO]",
-  email: "[EMAIL DE CONTACTO]",
+  email: "gastonn.okk@gmail.com",
   city: "[CIUDAD], [PROVINCIA]",
 };
 
@@ -25,7 +24,7 @@ export const TERMS = [
     id: "aceptacion",
     title: "1. Aceptación",
     blocks: [
-      `Estos Términos y condiciones regulan el uso de bolsillox (el "Servicio"), ofrecido por ${OWNER.name} (${OWNER.id}), con domicilio en ${OWNER.address} (el "Responsable").`,
+      `Estos Términos y condiciones regulan el uso de bolsillox (el "Servicio"), ofrecido por ${OWNER.name} (${OWNER.id}) (el "Responsable").`,
       "Al crear una cuenta, ya sea con email o con Google, declarás haber leído y aceptado estos Términos y la Política de privacidad. Si no estás de acuerdo, no uses el Servicio.",
     ],
   },
@@ -139,7 +138,7 @@ export const PRIVACY = [
     id: "responsable",
     title: "1. Quién es responsable de tus datos",
     blocks: [
-      `El responsable de la base de datos es ${OWNER.name} (${OWNER.id}), con domicilio en ${OWNER.address}. Podés contactarnos en ${OWNER.email}.`,
+      `El responsable de la base de datos es ${OWNER.name} (${OWNER.id}). Podés contactarnos en ${OWNER.email}.`,
       "Tratamos tus datos personales conforme a la Ley 25.326 de Protección de los Datos Personales y sus normas complementarias.",
     ],
   },

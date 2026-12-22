@@ -121,7 +121,7 @@ Las cuentas creadas antes de activar esto no tienen que confirmar nada.
 
 Los textos están en `src/lib/legalContent.js`. Antes de publicar:
 
-1. Completá tus datos en `OWNER`: nombre o razón social, CUIT/CUIL, domicilio, email de contacto y ciudad.
+1. Completá tus datos en `OWNER`: nombre o razón social, CUIT/CUIL, email de contacto y ciudad.
 2. Hacelos revisar por un abogado.
 3. Si después cambiás los textos, actualizá la fecha en `shared/legal.js`. Cada persona queda registrada con la versión que aceptó.
 
