@@ -528,6 +528,10 @@ export const translations = {
     receivablesOverdueCount_one: "1 ya venció",
     receivablesNoneOverdue: "Ninguna vencida",
     receivablesOpen: "Deudas sin cobrar",
+    receivablesPersonCount: "{{count}} deudas",
+    receivablesPersonCount_one: "1 deuda",
+    receivablesPersonTotal: "Debe {{amount}}",
+    receivablesPersonLabel: "Deudas de {{person}}",
     receivablesPaidTitle: "Cobradas",
     receivablesHowItWorks: "Cuando te paguen, tocá «Cobrar». Se puede cobrar en partes y cada cobro se puede cargar como ingreso.",
     // Avisos de lo que me deben
@@ -1568,6 +1572,10 @@ export const translations = {
     receivablesOverdueCount_one: "1 is overdue",
     receivablesNoneOverdue: "None overdue",
     receivablesOpen: "Unpaid debts",
+    receivablesPersonCount: "{{count}} debts",
+    receivablesPersonCount_one: "1 debt",
+    receivablesPersonTotal: "Owes {{amount}}",
+    receivablesPersonLabel: "Debts from {{person}}",
     receivablesPaidTitle: "Paid",
     receivablesHowItWorks: "When they pay you, tap “Collect”. You can collect in parts and add each payment as income.",
     // Receivable reminders
