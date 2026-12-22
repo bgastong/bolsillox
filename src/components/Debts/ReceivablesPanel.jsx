@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { formatCurrency, formatDate, todayISO } from "@/lib/format";
+import { groupByPerson } from "@/lib/receivables";
 import { cn } from "@/lib/utils";
 import { useApiData } from "@/hooks/useApiData";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -97,6 +98,38 @@ function totalsByCurrency(items, locale) {
 }
 
 /*
+Las deudas sin cobrar de una misma persona van juntas, con el total que debe
+arriba. Si tiene una sola, se muestra la fila sola.
+*/
+function PersonGroup({ group, onEdit, onCollect }) {
+  const { t, locale } = useLanguage();
+  if (group.items.length === 1) {
+    return <ReceivableRow item={group.items[0]} onEdit={onEdit} onCollect={onCollect} />;
+  }
+  const total = group.totals.map(({ currency, amount }) => formatCurrency(amount, locale, { currency })).join(" · ");
+  return (
+    <section aria-label={t("receivablesPersonLabel", { person: group.person })} className="grid gap-1.5 rounded-[20px] border border-fg/[0.07] bg-fg/[0.02] p-1.5">
+      <div className="flex items-baseline justify-between gap-3 px-2.5 pt-1.5 pb-0.5">
+        <p className="m-0 min-w-0 truncate text-[15px] font-medium">
+          {group.person}
+          <span className="font-normal text-muted-foreground"> · {t("receivablesPersonCount", { count: group.items.length })}</span>
+        </p>
+        <p className="m-0 shrink-0 text-[15px] font-medium whitespace-nowrap text-income tabular-nums">
+          {t("receivablesPersonTotal", { amount: total })}
+        </p>
+      </div>
+      <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
+        {group.items.map((item) => (
+          <li key={item.id}>
+            <ReceivableRow item={item} onEdit={onEdit} onCollect={onCollect} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/*
 Deudas > Me deben: quien te debe, cuanto falta cobrar y cuando vence.
 target/setTarget: el dialogo para cargar o editar una deuda (lo abre tambien
 el boton de la pagina).
@@ -158,9 +191,9 @@ function ReceivablesPanel({ target, setTarget }) {
 
         {open.length > 0 && (
           <ul aria-label={t("receivablesOpen")} className="m-0 grid list-none grid-cols-1 gap-2 p-0">
-            {open.map((item) => (
-              <li key={item.id}>
-                <ReceivableRow item={item} onEdit={(entry) => setTarget({ item: entry })} onCollect={setCollecting} />
+            {groupByPerson(open).map((group) => (
+              <li key={group.key}>
+                <PersonGroup group={group} onEdit={(entry) => setTarget({ item: entry })} onCollect={setCollecting} />
               </li>
             ))}
           </ul>
